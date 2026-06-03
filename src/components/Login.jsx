@@ -159,7 +159,7 @@ const Login = ({ onLogin, API_URL = `${import.meta.env.VITE_API_URL}` }) => {
                                     className={loginStyles.passwordInput}
                                     placeholder='•••••••'
                                     required />
-                                <button type='button' onclick={() => setShowPassword(!showPassword)}
+                                <button type='button' onClick={() => setShowPassword(!showPassword)}
                                     className={loginStyles.passwordToggle}>
                                     {showPassword ? (
                                         <EyeOff className="w-5 h-5" />

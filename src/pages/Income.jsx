@@ -300,7 +300,7 @@ const Income = () => {
   const fetchOverview = useCallback(
     async (range = timeFrame ?? "monthly") => {
       try {
-        const res = await axios.get(`${API_BASE}/income/overview`, {
+        const res = await axios.get(`${BASE_URL}/income/overview`, {
           headers: getAuthHeaders(),
           params: { range },
         });
@@ -371,7 +371,7 @@ const Income = () => {
         date: toIsoWithClientTime(newTransaction.date),
       };
 
-      await axios.post(`${API_BASE}/income/add`, payload, {
+      await axios.post(`${BASE_URL}/income/add`, payload, {
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       });
       await refreshTransactions();
@@ -399,43 +399,33 @@ const Income = () => {
     fetchOverview,
     timeFrame,
   ]);
+const handleEditTransaction = useCallback(async () => {
+  if (!editingId || !editForm.description || !editForm.amount) return;
 
-  const handleEditTransaction = useCallback(async () => {
-    if (!editingId || !editForm.description || !editForm.amount) return;
+  try {
+    setLoading(true);
+    const payload = {
+      description: editForm.description.trim(),
+      amount: parseFloat(editForm.amount),
+      category: editForm.category,
+      date: toIsoWithClientTime(editForm.date),
+    };
 
-    try {
-      setLoading(true);
 
-      const payload = {
-        description: editForm.description.trim(),
-        amount: parseFloat(editForm.amount),
-        category: editForm.category,
-        date: toIsoWithClientTime(editForm.date),
-      };
+    await axios.put(`${BASE_URL}/income/update/${editingId}`, payload, {
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    });
 
-      await axios.put(`${API_BASE}/income/update/${editingId}`, payload, {
-        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-      });
-
-      await refreshTransactions();
-      await fetchOverview(timeFrame ?? "monthly");
-
-      setEditingId(null);
-    } catch (err) {
-      console.error("Update income error:", err);
-      const serverMsg = err?.response?.data?.message;
-      alert(serverMsg || "Server error while updating income.");
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    editingId,
-    editForm,
-    getAuthHeaders,
-    refreshTransactions,
-    fetchOverview,
-    timeFrame,
-  ]);
+    await refreshTransactions();
+    await fetchOverview(timeFrame ?? "monthly");
+    setEditingId(null);
+  } catch (err) {
+    console.error("Update income error:", err);
+    alert(err?.response?.data?.message || "Server error while updating income.");
+  } finally {
+    setLoading(false);
+  }
+}, [editingId, editForm, getAuthHeaders, refreshTransactions, fetchOverview, timeFrame]);
 
   const handleDeleteTransaction = useCallback(
     async (id) => {
@@ -445,7 +435,7 @@ const Income = () => {
 
       try {
         setLoading(true);
-        await axios.delete(`${API_BASE}/income/delete/${id}`, {
+        await axios.delete(`${BASE_URL}/income/delete/${id}`, {
           headers: getAuthHeaders(),
         });
 
@@ -464,7 +454,7 @@ const Income = () => {
 
   const handleExport = useCallback(async () => {
     try {
-      const res = await axios.get(`${API_BASE}/income/downloadexcel`, {
+      const res = await axios.get(`${BASE_URL}/income/downloadexcel`, {
         headers: getAuthHeaders(),
         responseType: "blob",
       });
@@ -617,21 +607,25 @@ const Income = () => {
         <div className={styles.transactionList}>
           {filteredTransactions
             .slice(0, showAll ? filteredTransactions.length : 8)
-            .map((transaction) => (
-              <TransactionItem
-                key={transaction.id}
-                transaction={transaction}
-                isEditing={editingId === transaction.id}
-                editForm={editForm}
-                setEditForm={setEditForm}
-                onSave={handleEditTransaction}
-                onCancel={() => setEditingId(null)}
-                onDelete={handleDeleteTransaction}
-                type="income"
-                categoryIcons={CATEGORY_ICONS_Inc}
-                setEditingId={setEditingId}
-              />
-            ))}
+            .map((transaction) => {
+  const txId = transaction.id;
+  return (
+    <TransactionItem
+      key={txId ?? `${transaction.date}-${transaction.amount}`}
+      transaction={transaction}
+      isEditing={editingId === txId}  // ← fix
+      editForm={editForm}
+      setEditForm={setEditForm}
+      onSave={handleEditTransaction}
+      onCancel={() => setEditingId(null)}
+      onDelete={handleDeleteTransaction}
+      type="income"
+      categoryIcons={CATEGORY_ICONS_Inc}
+      setEditingId={setEditingId}
+      categories={["Salary", "Freelance", "Investment", "Bonus", "Other"]}
+    />
+  );
+})}
 
           {!showAll && filteredTransactions.length > 8 && (
             <button

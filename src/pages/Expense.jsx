@@ -87,7 +87,7 @@ const ExpensePage = () => {
     type: "expense",
     category: "Food",
   });
-  const [ setOverview] = useState({
+  const [overview, setOverview] = useState({
     totalExpense: 0,
     averageExpense: 0,
     numberOfTransactions: 0,
@@ -104,7 +104,7 @@ const ExpensePage = () => {
   // Fetch overview (GET /expense/overview?range=...)
   const fetchOverview = useCallback(async (range = timeFrame ?? "monthly") => {
     try {
-      const res = await axios.get(`${API_BASE}/expense/overview`, {
+      const res = await axios.get(`${BASE_URL}/expense/overview`, {
         headers: getAuthHeaders(),
         params: { range },
       });
@@ -235,7 +235,7 @@ const ExpensePage = () => {
       setLoading(true);
       const config = {
         method,
-        url: `${API_BASE}${url}`,
+        url: `${BASE_URL}${url}`,
         headers: { "Content-Type": "application/json", ...getAuthHeaders() },
       };
       
@@ -295,7 +295,8 @@ const ExpensePage = () => {
 
   // Edit expense -> PUT /expense/update/:id
   const handleEditTransaction = async () => {
-    if (!editingId || !editForm.description || !editForm.amount) return;
+
+  if (!editingId || !editForm.description || !editForm.amount) return;
 
     try {
       const payload = {
@@ -321,7 +322,7 @@ const ExpensePage = () => {
   // Export -> GET /expense/downloadexcel (server) with client fallback
   const handleExport = async () => {
     try {
-      const res = await axios.get(`${API_BASE}/expense/downloadexcel`, {
+      const res = await axios.get(`${BASE_URL}/expense/downloadexcel`, {
         headers: getAuthHeaders(),
         responseType: "blob",
       });
@@ -549,9 +550,9 @@ const ExpensePage = () => {
             .slice(0, showAll ? filteredTransactions.length : 8)
             .map((transaction) => (
               <TransactionItem
-                key={transaction.id}
+                key={transaction._id ?? transaction.id ?? `${transaction.date}-${transaction.amount}`}                
                 transaction={transaction}
-                isEditing={editingId === transaction.id}
+                isEditing={editingId === transaction._id}
                 editForm={editForm}
                 setEditForm={setEditForm}
                 onSave={handleEditTransaction}
