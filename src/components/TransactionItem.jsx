@@ -34,7 +34,7 @@ const TransactionItem = ({
 
     if (amt === "") {
       nextErrors.amount = "Amount is required.";
-    }  else if (Number(amt) <= 0) {
+    } else if (Number(amt) <= 0) {
       nextErrors.amount = "Amount must be greater than 0.";
     }
 
@@ -43,63 +43,76 @@ const TransactionItem = ({
   };
 
   const handleSaveClick = () => {
+
+
     if (validate()) {
       setErrors({ description: "", amount: "" });
       onSave();
     }
-  };  // to save the desc and amount
+  }; // to save the desc and amount
 
   return (
     <div className={transactionItemStyles.container(isEditing, classes)}>
-        <div className={transactionItemStyles.mainContainer}>
-            <div
-            className={transactionItemStyles.iconContainer(iconClass, classes)}
-            >
-                {categoryIcons[transaction.category] || (
-                    <DollarSign className='w-5 h-5'/>
-                )}
+      <div className={transactionItemStyles.mainContainer}>
+        <div
+          className={transactionItemStyles.iconContainer(iconClass, classes)}
+        >
+          {categoryIcons[transaction.category] || (
+            <DollarSign className='w-5 h-5' />
+          )}
 
-            </div>
-            <div className={transactionItemStyles.contentContainer}>
-                {isEditing ? (
-                    <>
-                    <input type='text' value={editForm.description}
-                    onChange={(e) => {
-                        setEditForm((prev) => ({
-                            ...prev,
-                            description: e.target.value
-                        }))
-                    }
-                        
-                    } className={transactionItemStyles.input(
-                        !!errors.description, classes
-                    )}
-                    />
-                    {errors.description && (
-                        <p className={transactionItemStyles.errorText} id={`desc-error-${transaction.id}`}>
-                            {errors.description}
+        </div>
+        <div className={transactionItemStyles.contentContainer}>
+          {isEditing ? (
+            <>
+              <input type='text' value={editForm.description}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, description: e.target.value }))}
+                className={transactionItemStyles.input(!!errors.description, classes)}
+              />
 
-                        </p>
-                    )}
-                    </>
-                ) : (
-                    <p className={transactionItemStyles.details}>
-                        {new Date(transaction.date).toLocaleDateString()} •{" "}
-                        {transaction.category}
+            
+              <select
+                value={editForm.category}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, category: e.target.value }))}
+                className={transactionItemStyles.input(false, classes)}
+              >
+                <option value="Salary">Salary</option>
+                <option value="Freelance">Freelance</option>
+                <option value="Investment">Investment</option>
+                <option value="Bonus">Bonus</option>
+                <option value="Other">Other</option>
+                <option value="Food">Food</option>
+                <option value="Housing">Housing</option>
+                <option value="Transport">Transport</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Utilities">Utilities</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Other">Other</option>
+              </select>
 
-                    </p>
-                ) }
-
-                
-            </div>
+              {errors.description && (
+                <p className={transactionItemStyles.errorText}>
+                  {errors.description}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className={transactionItemStyles.details}>
+              {new Date(transaction.date).toLocaleDateString()} • {transaction.category}
+            </p>
+          )}
 
 
         </div>
-        
+
+
+      </div>
 
 
 
-     <div className={transactionItemStyles.actionsContainer}>
+
+      <div className={transactionItemStyles.actionsContainer}>
         <div className={transactionItemStyles.amountContainer}>
           {isEditing ? (
             <>
@@ -116,7 +129,7 @@ const TransactionItem = ({
               />
               {errors.amount && (
                 <p
-                  id={`amt-error-${transaction.id}`}
+                  id={`amt-error-${transaction._id}`}
                   className={transactionItemStyles.errorText}
                 >
                   {errors.amount}
@@ -162,15 +175,16 @@ const TransactionItem = ({
             <>
               <button
                 onClick={() => {
+                  const txId = transaction.id;
                   setEditForm({
                     description: transaction.description ?? "",
                     amount: transaction.amount ?? "",
                     category: transaction.category ?? "",
                     date: transaction.date ?? "",
-                    type: transaction.type ?? "expense",
+                    type: transaction.type ?? "income",
                   });
                   setErrors({ description: "", amount: "" });
-                  setEditingId(transaction.id);
+                  setEditingId(txId);
                 }}
                 className={transactionItemStyles.editButton(classes)}
                 title="Edit"
@@ -179,7 +193,7 @@ const TransactionItem = ({
               </button>
 
               <button
-                onClick={() => onDelete(transaction.id)}
+                onClick={() => onDelete(transaction._id || transaction.id)}
                 className={transactionItemStyles.deleteButton(classes)}
                 title="Delete"
               >
