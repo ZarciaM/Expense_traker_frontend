@@ -79,16 +79,17 @@ const Layout = ({ onLogout, user }) => {
             const expenses = safeArrayFromResponse(expenseRes).map((e) => ({ ...e, type: "expense" }));
 
             const allTransactions = [...incomes, ...expenses]
-                .map((t) => ({
-                    id: t._id || t.id || Math.random().toString(36).slice(2),
-                    description: t.description || t.title || t.note || "",
-                    amount: t.amount != null ? Number(t.amount) : Number(t.value) || 0,
-                    date: t.date || t.createdAt || new Date().toISOString(),
-                    category: t.category || "Other",
-                    type: t.type,
-                    raw: t,
-                }))
-                .sort((a, b) => new Date(b.date) - new Date(a.date));
+  .map((t) => ({
+    _id: t._id,                                                    // ← ajoute cette ligne
+    id: t._id || t.id || Math.random().toString(36).slice(2),
+    description: t.description || t.title || t.note || "",
+    amount: t.amount != null ? Number(t.amount) : Number(t.value) || 0,
+    date: t.date || t.createdAt || new Date().toISOString(),
+    category: t.category || "Other",
+    type: t.type,
+    raw: t,
+  }))
+  .sort((a, b) => new Date(b.date) - new Date(a.date));
 
             setTransactions(allTransactions);
             setLastUpdated(new Date());
