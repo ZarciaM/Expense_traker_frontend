@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { dashboardStyles, trendStyles, chartStyles } from '../assets/dummyStyles'
+import { dashboardStyles, trendStyles, chartStyles, animations } from '../assets/dummyStyles'
 import {
   GAUGE_COLORS,
   COLORS,
@@ -21,7 +21,10 @@ import {
   ShoppingCart,
   TrendingDown,
   TrendingUp,
-  Wallet
+  Wallet,
+  AlertCircle,
+  CheckCircle,
+  Clock
 } from 'lucide-react';
 import FinancialCard from '../components/FinancialCard';
 import GaugeCard from '../components/GaugeCard';
@@ -152,6 +155,16 @@ const Dashboard = () => {
     }
     return Math.round(((curr - prev) / prev) * 100);
   }, [prevTimeFrameData, displayExpenses]);
+
+  const incomeChange = useMemo(() => {
+    const prev = prevTimeFrameData.income;
+    const curr = displayIncome;
+    if (!prev) {
+      if (!curr) return 0;
+      return 100;
+    }
+    return Math.round(((curr - prev) / prev) * 100);
+  }, [prevTimeFrameData, displayIncome]);
 
   const financialOverviewData = useMemo(() => {
     if (
@@ -337,7 +350,7 @@ const Dashboard = () => {
         type: "expense",
         category: "Food",
       });
-      setShowModal(false); //atteint uniquement si l'API réussit
+      setShowModal(false);
     } catch (err) {
       console.error("Failed to add transaction:", err?.response || err.message || err);
     } finally {
@@ -345,9 +358,16 @@ const Dashboard = () => {
     }
   };
 
+  const getSavingsRateColor = (rate) => {
+    if (rate >= 30) return "text-[#4CAF50]";
+    if (rate >= 15) return "text-[#81C784]";
+    if (rate >= 0) return "text-[#FBB931]";
+    return "text-[#FF6347]";
+  };
+
   return (
-    <div className={dashboardStyles.container}>
-      <div className={dashboardStyles.headerContainer}>
+    <div className={`${dashboardStyles.container} ${animations.fadeIn}`}>
+      <div className={`${dashboardStyles.headerContainer} ${animations.slideUp}`}>
         <div className={dashboardStyles.headerContent}>
           <div>
             <h1 className={dashboardStyles.headerTitle}>Finance Dashboard</h1>
@@ -357,7 +377,7 @@ const Dashboard = () => {
             <div>
               <button
                 onClick={() => setShowModal(true)}
-                className={dashboardStyles.addButton}
+                className={`${dashboardStyles.addButton} ${animations.hoverScale}`}
               >
                 <Plus size={20} />
                 Add Transaction
@@ -372,7 +392,7 @@ const Dashboard = () => {
               <button
                 key={tf}
                 onClick={() => setTimeFrame(tf)}
-                className={dashboardStyles.timeFrameButton(timeFrame === tf ? "active" : "")}
+                className={dashboardStyles.timeFrameButton(timeFrame === tf)}
               >
                 {tf.charAt(0).toUpperCase() + tf.slice(1)}
               </button>
@@ -385,8 +405,8 @@ const Dashboard = () => {
       <div className={dashboardStyles.summaryGrid}>
         <FinancialCard
           icon={
-            <div className={dashboardStyles.walletIconContainer}>
-              <Wallet className="w-5 h-5 text-teal-600" />
+            <div className={`${dashboardStyles.walletIconContainer} ${animations.hoverScale}`}>
+              <Wallet className="w-5 h-5 text-[#4CAF50]" />
             </div>
           }
           label="Wallet Balance"
@@ -405,8 +425,8 @@ const Dashboard = () => {
 
         <FinancialCard
           icon={
-            <div className={dashboardStyles.arrowDownIconContainer}>
-              <ArrowDown className="w-5 h-5 text-orange-600" />
+            <div className={`${dashboardStyles.arrowDownIconContainer} ${animations.hoverScale}`}>
+              <ArrowDown className="w-5 h-5 text-[#FF6347]" />
             </div>
           }
           label={`${timeFrameRange.label} Expense`}
@@ -428,15 +448,15 @@ const Dashboard = () => {
 
         <FinancialCard
           icon={
-            <div className={dashboardStyles.piggyBankIconContainer}>
-              <PiggyBank className="w-5 h-5 text-cyan-600" />
+            <div className={`${dashboardStyles.piggyBankIconContainer} ${animations.hoverScale}`}>
+              <PiggyBank className="w-5 h-5 text-[#81C784]" />
             </div>
           }
           label={`${timeFrameRange.label} Savings`}
           value={`$${Math.round(displaySavings).toLocaleString()}`}
           additionalContent={
-            <div className="flex mt-2 text-cyan-600 text-xs gap-2 items-center">
-              <div className="flex items-center gap-1">
+            <div className="flex mt-2 text-xs gap-2 items-center flex-wrap">
+              <div className="flex items-center gap-1 text-[#81C784]">
                 <BarChart2 className="w-4 h-4" />
                 <span>
                   {displayIncome > 0
@@ -446,11 +466,7 @@ const Dashboard = () => {
                 </span>
               </div>
               {typeof overviewMeta.savingsRate === "number" && (
-                <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                  overviewMeta.savingsRate < 0
-                    ? trendStyles.negativeRate
-                    : trendStyles.positiveRate
-                }`}>
+                <span className={`px-2 py-1 rounded-full text-xs font-medium ${getSavingsRateColor(overviewMeta.savingsRate)} border border-current/20 ${animations.pulse}`}>
                   {overviewMeta.savingsRate}%
                 </span>
               )}
@@ -461,8 +477,8 @@ const Dashboard = () => {
 
       {/* Gauge */}
       <div className={dashboardStyles.gaugeGrid}>
-        {gaugeData.map((gauge) => (
-          <div key={gauge.name} className={dashboardStyles.gaugeCard}>
+        {gaugeData.map((gauge, index) => (
+          <div key={gauge.name} className={`${animations.fadeInUp}`} style={{ animationDelay: `${index * 0.1}s` }}>
             <GaugeCard
               gauge={gauge}
               colorInfo={GAUGE_COLORS[gauge.name]}
@@ -473,10 +489,10 @@ const Dashboard = () => {
       </div>
 
       {/* Pie Chart */}
-      <div className={dashboardStyles.pieChartContainer}>
+      <div className={`${dashboardStyles.pieChartContainer} ${animations.fadeInRight}`}>
         <div className={dashboardStyles.pieChartHeader}>
           <h3 className={dashboardStyles.pieChartTitle}>
-            <PieChartIcon className="w-6 h-6 text-teal-500" />
+            <PieChartIcon className="w-6 h-6 text-[#FBB931]" />
             Expense Distribution
             <span className={dashboardStyles.listSubtitle}> ({timeFrameRange.label})</span>
           </h3>
@@ -500,7 +516,7 @@ const Dashboard = () => {
                   <Cell
                     key={`cell-${index}`}
                     fill={COLORS[index % COLORS.length]}
-                    stroke="#fff"
+                    stroke="#1F2A24"
                     strokeWidth={2}
                   />
                 ))}
@@ -530,10 +546,10 @@ const Dashboard = () => {
       <div className={dashboardStyles.listsGrid}>
 
         {/* Income Column */}
-        <div className={dashboardStyles.listContainer}>
+        <div className={`${dashboardStyles.listContainer} ${animations.fadeInLeft}`}>
           <div className={dashboardStyles.listHeader}>
             <h3 className={dashboardStyles.listTitle}>
-              <TrendingUp className="w-6 h-6 text-green-500" /> Recent Income{" "}
+              <TrendingUp className="w-6 h-6 text-[#4CAF50]" /> Recent Income{" "}
               <span className={dashboardStyles.listSubtitle}>({timeFrameRange.label})</span>
             </h3>
             <span className={dashboardStyles.incomeCountBadge}>
@@ -542,13 +558,13 @@ const Dashboard = () => {
           </div>
 
           <div className={dashboardStyles.transactionList}>
-            {displayedIncome.map((transaction) => {
+            {displayedIncome.map((transaction, idx) => {
               const IconComponent =
                 INCOME_CATEGORY_ICONS[transaction.category] || INCOME_CATEGORY_ICONS.Other;
               return (
-                <div key={transaction.id} className={dashboardStyles.incomeTransactionItem}>
+                <div key={transaction.id} className={`${dashboardStyles.incomeTransactionItem} ${animations.hoverLift}`}>
                   <div className={dashboardStyles.transactionContent}>
-                    <div className={dashboardStyles.incomeIconContainer}>
+                    <div className={`${dashboardStyles.incomeIconContainer} ${animations.hoverScale}`}>
                       {IconComponent}
                     </div>
                     <div>
@@ -564,7 +580,8 @@ const Dashboard = () => {
                     <p className={dashboardStyles.incomeAmount}>
                       +${Math.abs(transaction.amount).toLocaleString()}
                     </p>
-                    <p className={dashboardStyles.transactionDate}>
+                    <p className={`${dashboardStyles.transactionDate} flex items-center gap-1`}>
+                      <Clock className="w-3 h-3" />
                       {new Date(transaction.date).toLocaleDateString()}
                     </p>
                   </div>
@@ -573,9 +590,9 @@ const Dashboard = () => {
             })}
 
             {incomeListForDisplay.length === 0 && (
-              <div className={dashboardStyles.emptyState}>
-                <div className={dashboardStyles.emptyIconContainer("bg-green-50")}>
-                  <DollarSign className="w-8 h-8 text-green-400" />
+              <div className={`${dashboardStyles.emptyState} ${animations.fadeIn}`}>
+                <div className={`${dashboardStyles.emptyIconContainer("bg-[#4CAF50]/10")} ${animations.bounce}`}>
+                  <DollarSign className="w-8 h-8 text-[#4CAF50]" />
                 </div>
                 <p className={dashboardStyles.emptyText}>No income transactions</p>
               </div>
@@ -585,7 +602,7 @@ const Dashboard = () => {
               <div className={dashboardStyles.viewAllContainer}>
                 <button
                   onClick={() => setShowAllIncome(!showAllIncome)}
-                  className={dashboardStyles.viewAllButton}
+                  className={`${dashboardStyles.viewAllButton} ${animations.transitionColors}`}
                 >
                   {showAllIncome ? (
                     <><ChevronUp className="w-5 h-5" /> Show Less</>
@@ -599,10 +616,10 @@ const Dashboard = () => {
         </div>
 
         {/* Expense Column */}
-        <div className={dashboardStyles.listContainer}>
+        <div className={`${dashboardStyles.listContainerExpense} ${animations.fadeInRight}`}>
           <div className={dashboardStyles.listHeader}>
-            <h3 className="text-lg md:text-xl font-bold text-gray-800 md:mt-3 mt-3 flex items-center gap-3">
-              <ArrowDown className="w-6 h-6 text-orange-500" /> Recent Expenses{" "}
+            <h3 className={dashboardStyles.listTitle}>
+              <ArrowDown className="w-6 h-6 text-[#FF6347]" /> Recent Expenses{" "}
               <span className={dashboardStyles.listSubtitle}>({timeFrameRange.label})</span>
             </h3>
             <span className={dashboardStyles.expenseCountBadge}>
@@ -611,13 +628,13 @@ const Dashboard = () => {
           </div>
 
           <div className={dashboardStyles.transactionList}>
-            {displayedExpense.map((transaction) => {
+            {displayedExpense.map((transaction, idx) => {
               const IconComponent =
                 EXPENSE_CATEGORY_ICONS[transaction.category] || EXPENSE_CATEGORY_ICONS.Other;
               return (
-                <div key={transaction.id} className={dashboardStyles.expenseTransactionItem}>
+                <div key={transaction.id} className={`${dashboardStyles.expenseTransactionItem} ${animations.hoverLift}`}>
                   <div className={dashboardStyles.transactionContent}>
-                    <div className={dashboardStyles.expenseIconContainer}>
+                    <div className={`${dashboardStyles.expenseIconContainer} ${animations.hoverScale}`}>
                       {IconComponent}
                     </div>
                     <div>
@@ -633,7 +650,8 @@ const Dashboard = () => {
                     <p className={dashboardStyles.expenseAmount}>
                       -${Math.abs(transaction.amount).toLocaleString()}
                     </p>
-                    <p className={dashboardStyles.transactionDate}>
+                    <p className={`${dashboardStyles.transactionDate} flex items-center gap-1`}>
+                      <Clock className="w-3 h-3" />
                       {new Date(transaction.date).toLocaleDateString()}
                     </p>
                   </div>
@@ -642,9 +660,9 @@ const Dashboard = () => {
             })}
 
             {expenseListForDisplay.length === 0 && (
-              <div className={dashboardStyles.emptyState}>
-                <div className={dashboardStyles.emptyIconContainer("bg-orange-50")}>
-                  <ShoppingCart className="w-8 h-8 text-orange-400" />
+              <div className={`${dashboardStyles.emptyState} ${animations.fadeIn}`}>
+                <div className={`${dashboardStyles.emptyIconContainer("bg-[#FF6347]/10")} ${animations.bounce}`}>
+                  <ShoppingCart className="w-8 h-8 text-[#FF6347]" />
                 </div>
                 <p className={dashboardStyles.emptyText}>No expense transactions</p>
               </div>
@@ -654,7 +672,7 @@ const Dashboard = () => {
               <div className={dashboardStyles.viewAllContainer}>
                 <button
                   onClick={() => setShowAllExpense(!showAllExpense)}
-                  className={dashboardStyles.viewAllButton}
+                  className={`${dashboardStyles.viewAllButtonExpense} ${animations.transitionColors}`}
                 >
                   {showAllExpense ? (
                     <><ChevronUp className="w-5 h-5" /> Show Less</>
@@ -669,7 +687,7 @@ const Dashboard = () => {
 
       </div>
 
-      {/* Modal — placé en dehors de listsGrid pour éviter tout problème de z-index */}
+      {/* Modal */}
       <AddTransactionModal
         showModal={showModal}
         setShowModal={setShowModal}
